@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tab Audio Mixer — Interactive Architecture Diagram</title>
+  <style>
+    :root {
+      --background: #f3f4f6;
+      --card: #ffffff;
+      --secondary: #eef2ff;
+      --border: #e5e7eb;
+      --foreground: #111827;
+      --muted-foreground: #6b7280;
+      --primary: #2563eb;
+      --primary-foreground: #ffffff;
+      --success: #16a34a;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --background: #141417;
+        --card: #1e1e23;
+        --secondary: #2a2a32;
+        --border: #32323a;
+        --foreground: #f4f4f5;
+        --muted-foreground: #a1a1aa;
+        --primary: #3b82f6;
+        --primary-foreground: #ffffff;
+        --success: #22c55e;
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 20px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--background);
+      color: var(--foreground);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 1020px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .header h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 600;
+    }
+
+    .header p {
+      margin: 4px 0 0;
+      font-size: 12px;
+      color: var(--muted-foreground);
+    }
+
+    .pill-tag {
+      font-size: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--card);
+    }
+
+    .scenario-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .btn {
+      padding: 7px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--foreground);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--secondary);
+    }
+
+    .btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: var(--primary-foreground);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary);
+      opacity: 0.92;
+    }
+
+    .card {
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      padding: 16px;
+    }
+
+    .stepper {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .stepper-info {
+      flex: 1;
+      min-width: 240px;
+    }
+
+    .stepper-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .step-badge {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: var(--primary);
+      color: var(--primary-foreground);
+    }
+
+    .step-title {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .step-desc {
+      margin: 4px 0 0;
+      font-size: 12px;
+      color: var(--muted-foreground);
+    }
+
+    .stepper-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .diagram-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+      font-size: 12px;
+      color: var(--muted-foreground);
+    }
+
+    .legend {
+      display: flex;
+      gap: 14px;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 2px;
+      display: inline-block;
+    }
+
+    .diagram-scroll {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    svg#arch-svg {
+      width: 100%;
+      min-width: 700px;
+      height: auto;
+      display: block;
+      user-select: none;
+    }
+
+    .arch-node {
+      cursor: pointer;
+    }
+
+    @keyframes flowDash {
+      to {
+        stroke-dashoffset: -24;
+      }
+    }
+
+    .edge-active {
+      stroke-dasharray: 6 6;
+      animation: flowDash 0.8s linear infinite;
+    }
+
+    .inspector-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 16px;
+    }
+
+    .card-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .card-title-row h3 {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .mono-label {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      color: var(--primary);
+    }
+
+    .mono-muted {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      color: var(--muted-foreground);
+    }
+
+    pre {
+      margin: 0 0 10px;
+      padding: 12px;
+      border-radius: 8px;
+      background: var(--background);
+      border: 1px solid var(--border);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      overflow-x: auto;
+      line-height: 1.5;
+    }
+
+    .muted-note {
+      margin: 0;
+      font-size: 12px;
+      color: var(--muted-foreground);
+    }
+
+    ul.bullets {
+      margin: 8px 0 0;
+      padding-left: 18px;
+      font-size: 12px;
+    }
+
+    ul.bullets li + li {
+      margin-top: 6px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div>
+        <h1>Tab Audio Mixer — Interactive Architecture &amp; Data Flow</h1>
+        <p>Select a scenario to trace how messages and audio move across Chrome's 4 runtime contexts, or click any component block to inspect it.</p>
+      </div>
+      <span class="pill-tag">MV3 · Native ES Modules</span>
+    </div>
+
+    <div id="scenario-tabs" class="scenario-tabs"></div>
+
+    <div class="card stepper">
+      <div class="stepper-info">
+        <div class="stepper-top">
+          <span id="step-badge" class="step-badge">Step 1 / 4</span>
+          <h2 id="step-title" class="step-title"></h2>
+        </div>
+        <p id="step-desc" class="step-desc"></p>
+      </div>
+      <div class="stepper-controls">
+        <button id="prev-btn" type="button" class="btn">◀ Prev</button>
+        <button id="next-btn" type="button" class="btn">Next ▶</button>
+        <button id="play-btn" type="button" class="btn btn-primary">Auto Play</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="diagram-header">
+        <span style="color: var(--foreground); font-weight: 600;">Runtime Architecture Diagram (click any block to inspect)</span>
+        <div class="legend">
+          <span class="legend-item">
+            <span class="swatch" style="background: var(--primary);"></span> Active in step
+          </span>
+          <span class="legend-item">
+            <span class="swatch" style="background: var(--background); border: 1px solid var(--border);"></span> Idle
+          </span>
+        </div>
+      </div>
+
+      <div class="diagram-scroll">
+        <svg id="arch-svg" viewBox="0 0 880 430">
+          <defs>
+            <marker id="arrow-idle" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--border)" />
+            </marker>
+            <marker id="arrow-active" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--primary)" />
+            </marker>
+            <marker id="arrow-audio" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--success)" />
+            </marker>
+          </defs>
+
+          <rect x="12" y="12" width="220" height="406" rx="12" fill="var(--background)" stroke="var(--border)" stroke-dasharray="4 4" />
+          <text x="26" y="34" font-size="12" font-weight="600" fill="var(--muted-foreground)">1. EXTENSION UI</text>
+
+          <rect x="252" y="12" width="320" height="406" rx="12" fill="var(--background)" stroke="var(--border)" stroke-dasharray="4 4" />
+          <text x="266" y="34" font-size="12" font-weight="600" fill="var(--muted-foreground)">2. CORE SERVICE WORKER</text>
+
+          <rect x="592" y="12" width="276" height="192" rx="12" fill="var(--background)" stroke="var(--border)" stroke-dasharray="4 4" />
+          <text x="606" y="34" font-size="12" font-weight="600" fill="var(--muted-foreground)">3. WEBPAGE CONTEXT</text>
+
+          <rect x="592" y="220" width="276" height="198" rx="12" fill="var(--background)" stroke="var(--border)" stroke-dasharray="4 4" />
+          <text x="606" y="242" font-size="12" font-weight="600" fill="var(--muted-foreground)">4. OFFSCREEN AUDIO ENGINE</text>
+
+          <path id="edge-popup-core" d="M 216 120 L 270 120" fill="none" stroke="var(--border)" stroke-width="2" marker-end="url(#arrow-idle)" />
+          <path id="edge-popup-capture" d="M 122 185 L 122 250 L 270 250" fill="none" stroke="var(--border)" stroke-width="2" marker-end="url(#arrow-idle)" />
+          <path id="edge-core-storage" d="M 412 175 L 412 222" fill="none" stroke="var(--border)" stroke-width="2" marker-end="url(#arrow-idle)" />
+          <path id="edge-core-host" d="M 412 292 L 412 328" fill="none" stroke="var(--border)" stroke-width="2" marker-end="url(#arrow-idle)" />
+          <path id="edge-core-webpage" d="M 554 110 L 610 110" fill="none" stroke="var(--border)" stroke-width="2" marker-end="url(#arrow-idle)" />
+          <path id="edge-host-engine" d="M 554 360 L 610 360" fill="none" stroke="var(--border)" stroke-width="2" marker-end="url(#arrow-idle)" />
+          <path id="edge-webpage-engine" d="M 730 185 L 730 258" fill="none" stroke="var(--border)" stroke-width="2" marker-end="url(#arrow-idle)" />
+
+          <g class="arch-node" data-node="popup">
+            <rect x="28" y="60" width="188" height="125" rx="10" fill="var(--card)" stroke="var(--border)" stroke-width="2" />
+            <text x="42" y="84" font-size="13" font-weight="700" fill="var(--foreground)">Popup UI</text>
+            <text x="42" y="104" font-size="12" fill="var(--muted-foreground)">src/popup/popup.js</text>
+            <text x="42" y="122" font-size="12" fill="var(--muted-foreground)">src/popup/tab-row.js</text>
+            <text x="42" y="148" font-size="12" fill="var(--primary)">• 0–100% sliders &amp; mute</text>
+            <text x="42" y="166" font-size="12" fill="var(--primary)">• tabCapture user gesture</text>
+          </g>
+
+          <g class="arch-node" data-node="shared">
+            <rect x="28" y="290" width="188" height="110" rx="10" fill="var(--card)" stroke="var(--border)" stroke-width="2" />
+            <text x="42" y="314" font-size="13" font-weight="700" fill="var(--foreground)">Shared Contracts</text>
+            <text x="42" y="334" font-size="12" fill="var(--muted-foreground)">src/shared/messages.js</text>
+            <text x="42" y="352" font-size="12" fill="var(--muted-foreground)">src/shared/constants.js</text>
+            <text x="42" y="378" font-size="12" fill="var(--muted-foreground)">Message types &amp; WebRTC</text>
+          </g>
+
+          <g class="arch-node" data-node="core-manager">
+            <rect x="270" y="60" width="284" height="115" rx="10" fill="var(--card)" stroke="var(--border)" stroke-width="2" />
+            <text x="284" y="84" font-size="13" font-weight="700" fill="var(--foreground)">Service Worker &amp; Tab Manager</text>
+            <text x="284" y="104" font-size="12" fill="var(--muted-foreground)">src/core/service-worker.js</text>
+            <text x="284" y="122" font-size="12" fill="var(--muted-foreground)">src/core/tab-audio-manager.js</text>
+            <text x="284" y="148" font-size="12" fill="var(--primary)">• Discovery, injection, routing &amp; mute</text>
+          </g>
+
+          <g class="arch-node" data-node="storage">
+            <rect x="270" y="222" width="284" height="70" rx="10" fill="var(--card)" stroke="var(--border)" stroke-width="2" />
+            <text x="284" y="246" font-size="13" font-weight="700" fill="var(--foreground)">Storage Layer</text>
+            <text x="284" y="266" font-size="12" fill="var(--muted-foreground)">src/core/storage.js (session + local)</text>
+          </g>
+
+          <g class="arch-node" data-node="host-manager">
+            <rect x="270" y="328" width="284" height="72" rx="10" fill="var(--card)" stroke="var(--border)" stroke-width="2" />
+            <text x="284" y="352" font-size="13" font-weight="700" fill="var(--foreground)">Audio Host Lifecycle</text>
+            <text x="284" y="372" font-size="12" fill="var(--muted-foreground)">src/core/audio-host-manager.js</text>
+            <text x="284" y="389" font-size="12" fill="var(--muted-foreground)">Singleton lock &amp; idle auto-close</text>
+          </g>
+
+          <g class="arch-node" data-node="webpage">
+            <rect x="610" y="60" width="240" height="125" rx="10" fill="var(--card)" stroke="var(--border)" stroke-width="2" />
+            <text x="624" y="84" font-size="13" font-weight="700" fill="var(--foreground)">Webpage Controller</text>
+            <text x="624" y="104" font-size="12" fill="var(--muted-foreground)">src/webpage/media-volume.js</text>
+            <text x="624" y="130" font-size="12" fill="var(--primary)">• Sets &lt;audio&gt; / &lt;video&gt; .volume</text>
+            <text x="624" y="148" font-size="12" fill="var(--muted-foreground)">• MutationObserver + all_frames</text>
+            <text x="624" y="166" font-size="12" fill="var(--muted-foreground)">• Skips CAPTURE_REQUIRED_HOSTS</text>
+          </g>
+
+          <g class="arch-node" data-node="audio-engine">
+            <rect x="610" y="258" width="240" height="142" rx="10" fill="var(--card)" stroke="var(--border)" stroke-width="2" />
+            <text x="624" y="282" font-size="13" font-weight="700" fill="var(--foreground)">Web Audio Mixer</text>
+            <text x="624" y="302" font-size="12" fill="var(--muted-foreground)">src/audio-engine/audio-host.html</text>
+            <text x="624" y="320" font-size="12" fill="var(--muted-foreground)">src/audio-engine/web-audio-mixer.js</text>
+            <text x="624" y="346" font-size="12" fill="var(--success)">MediaStream → GainNode → Speakers</text>
+            <text x="624" y="366" font-size="12" fill="var(--muted-foreground)">• Used for Meet / Web Audio</text>
+            <text x="624" y="384" font-size="12" fill="var(--muted-foreground)">• Smooth setTargetAtTime ramp</text>
+          </g>
+        </svg>
+      </div>
+    </div>
+
+    <div class="inspector-grid">
+      <div class="card">
+        <div class="card-title-row">
+          <h3>Live Step Payload / Action</h3>
+          <span id="payload-route" class="mono-label"></span>
+        </div>
+        <pre id="payload-code"></pre>
+        <p id="step-why" class="muted-note"></p>
+      </div>
+
+      <div class="card">
+        <div class="card-title-row">
+          <h3 id="inspector-title">Component Inspector</h3>
+          <span id="inspector-path" class="mono-muted"></span>
+        </div>
+        <p id="inspector-summary" class="muted-note"></p>
+        <ul id="inspector-bullets" class="bullets"></ul>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const NODES = {
+      popup: {
+        title: "Popup UI",
+        path: "src/popup/popup.js + tab-row.js",
+        summary: "Lightweight 340px popup opened when clicking the toolbar icon. Coalesces rapid slider drags and triggers tabCapture user gestures.",
+        bullets: [
+          "Renders active sound sources using createTabRow() and live track-filled sliders.",
+          "queueVolumeUpdate() prevents rapid slider events from arriving out of order.",
+          "enableTabCapture() calls chrome.tabCapture.getMediaStreamId() inside a user click."
+        ]
+      },
+      shared: {
+        title: "Shared Contracts",
+        path: "src/shared/messages.js + constants.js",
+        summary: "Single source of truth imported by Popup, Core, and Audio Engine via native ES modules.",
+        bullets: [
+          "Defines MESSAGE_TYPE and MESSAGE_TARGET ('audio-engine') constants.",
+          "Stores CAPTURE_REQUIRED_HOSTS (meet.google.com, discord.com, zoom.us, teams).",
+          "Sets GAIN_RAMP_TIME_SECONDS (0.015s) and default storage keys."
+        ]
+      },
+      "core-manager": {
+        title: "Service Worker & Tab Manager",
+        path: "src/core/service-worker.js + tab-audio-manager.js",
+        summary: "Stateless coordinator that wakes on demand, discovers audible tabs, injects missing scripts, and routes volume/mute commands.",
+        bullets: [
+          "Lazily injects src/webpage/media-volume.js via chrome.scripting if a tab wasn't refreshed.",
+          "Skips DOM probing on CAPTURE_REQUIRED_HOSTS so Meet shows 'Enable slider'.",
+          "Syncs Chrome's native tab mute (chrome.tabs.update) on 0% or Mute button clicks."
+        ]
+      },
+      storage: {
+        title: "Storage Layer",
+        path: "src/core/storage.js",
+        summary: "Separates ephemeral per-tab session state from persistent per-site volume preferences.",
+        bullets: [
+          "chrome.storage.session holds { volume, muted, prevVolume, captured } across worker sleeps.",
+          "chrome.storage.local holds rememberPerSite and siteVolumes ({ hostname -> volume }).",
+          "Automatically cleaned up when chrome.tabs.onRemoved fires."
+        ]
+      },
+      "host-manager": {
+        title: "Audio Host Lifecycle",
+        path: "src/core/audio-host-manager.js",
+        summary: "Manages the MV3 offscreen document safely so AudioContext survives after the popup closes.",
+        bullets: [
+          "Uses a singleton promise lock (creatingHostPromise) to prevent duplicate-creation races.",
+          "Requests USER_MEDIA + AUDIO_PLAYBACK reasons so Chrome keeps audio alive.",
+          "Closes the offscreen document automatically when 0 tabs remain captured."
+        ]
+      },
+      webpage: {
+        title: "Webpage Media Controller",
+        path: "src/webpage/media-volume.js",
+        summary: "Classic IIFE injected into every page and iframe (all_frames: true) to adjust <audio> and <video> elements directly.",
+        bullets: [
+          "Uses MutationObserver plus capture-phase play/loadedmetadata listeners for SPAs like YouTube.",
+          "Only empty child iframes stay silent on PING_MEDIA so the real player frame wins.",
+          "Resets DOM media back to 100% on RELEASE_CONTROL before tabCapture starts."
+        ]
+      },
+      "audio-engine": {
+        title: "Web Audio Mixer",
+        path: "src/audio-engine/web-audio-mixer.js",
+        summary: "Runs Web Audio pipelines inside audio-host.html for Google Meet, WebRTC calls, and pure Web Audio sites.",
+        bullets: [
+          "Converts tabCapture streamId via getUserMedia({ chromeMediaSource: 'tab' }).",
+          "Routes MediaStreamAudioSourceNode -> GainNode -> AudioContext.destination.",
+          "Stops tracks and closes AudioContext cleanly on release or track.onended."
+        ]
+      }
+    };
+
+    const SCENARIOS = [
+      {
+        id: "open-popup",
+        label: "1. Open Popup (Discovery)",
+        steps: [
+          {
+            title: "Popup requests active audio tabs",
+            desc: "Opening the toolbar popup triggers GET_TABS to the service worker.",
+            nodes: ["popup", "core-manager"],
+            edges: ["edge-popup-core"],
+            route: "popup.js → service-worker.js",
+            payload: `{\n  type: "GET_TABS"\n}`,
+            why: "Popup holds zero state of its own—every open rehydrates from Core so the UI never drifts out of sync."
+          },
+          {
+            title: "Core queries Chrome tabs & session storage",
+            desc: "tab-audio-manager.js filters for audible, natively muted, or previously adjusted tabs and merges stored state.",
+            nodes: ["core-manager", "storage"],
+            edges: ["edge-core-storage"],
+            route: "tab-audio-manager.js ↔ storage.js",
+            payload: `chrome.tabs.query({})\n// Filters: tab.audible || tab.mutedInfo?.muted || sessionStates[tab.id]`,
+            why: "chrome.storage.session persists across MV3 service worker restarts without polluting disk preferences."
+          },
+          {
+            title: "Probe webpage media (auto-inject if missing)",
+            desc: "Non-WebRTC tabs are probed with PING_MEDIA. If the tab pre-dates extension reload, chrome.scripting injects media-volume.js automatically.",
+            nodes: ["core-manager", "webpage"],
+            edges: ["edge-core-webpage"],
+            route: "tab-audio-manager.js → media-volume.js",
+            payload: `{ type: "PING_MEDIA" }\n// Response from frame with player:\n{ mediaCount: 1 }`,
+            why: "Only frames with mediaCount > 0 reply immediately; top frame waits 30ms so ad iframes can't race and report 0."
+          },
+          {
+            title: "Popup renders sliders & Meet capture buttons",
+            desc: "YouTube/Spotify get active 0–100% sliders; Google Meet (in CAPTURE_REQUIRED_HOSTS) renders 'Enable slider' or 'Switch tab'.",
+            nodes: ["core-manager", "popup"],
+            edges: ["edge-popup-core"],
+            route: "service-worker.js → popup.js",
+            payload: `{\n  tabs: [\n    { title: "YouTube", controllable: true, captured: false, volume: 80 },\n    { title: "Google Meet", controllable: false, captured: false, volume: 100 }\n  ]\n}`,
+            why: "Blocking DOM sliders on Meet prevents a broken 1–100% slider where Meet's WebRTC pipeline ignores element.volume."
+          }
+        ]
+      },
+      {
+        id: "normal-slider",
+        label: "2. Normal Tab Slider (YouTube)",
+        steps: [
+          {
+            title: "User drags slider to 45%",
+            desc: "tab-row.js updates the UI immediately and queues a coalesced SET_TAB_VOLUME message.",
+            nodes: ["popup"],
+            edges: [],
+            route: "tab-row.js → popup.js",
+            payload: `queueVolumeUpdate(tabId, 45)\n// Coalesces 60Hz drag events per tabId`,
+            why: "Coalescing guarantees the final slider value always arrives last without flooding the service worker."
+          },
+          {
+            title: "Core saves state & per-site preference",
+            desc: "tab-audio-manager.js updates session state and saves youtube.com -> 45 in chrome.storage.local (if Remember per site is checked).",
+            nodes: ["popup", "core-manager", "storage"],
+            edges: ["edge-popup-core", "edge-core-storage"],
+            route: "popup.js → tab-audio-manager.js → storage.js",
+            payload: `{ type: "SET_TAB_VOLUME", tabId: 42, volume: 45 }\n// siteVolumes["www.youtube.com"] = 45`,
+            why: "Next time you open YouTube, media-volume.js asks GET_INITIAL_VOLUME on load and applies 45% automatically."
+          },
+          {
+            title: "Webpage controller scales <video> volume",
+            desc: "media-volume.js sets video.volume = 0.45 and watches play / loadedmetadata / MutationObserver for SPA video changes.",
+            nodes: ["core-manager", "webpage"],
+            edges: ["edge-core-webpage"],
+            route: "tab-audio-manager.js → media-volume.js",
+            payload: `{ type: "APPLY_VOLUME", volume: 45 }\n// video.volume = 0.45`,
+            why: "Using capture-phase play/loadedmetadata listeners catches YouTube's next-video transitions without polling."
+          }
+        ]
+      },
+      {
+        id: "meet-capture",
+        label: "3. Google Meet Capture",
+        steps: [
+          {
+            title: "User clicks 'Enable slider' on Meet",
+            desc: "Inside the click gesture, popup.js calls chrome.tabCapture.getMediaStreamId() for the active Meet tab.",
+            nodes: ["popup", "core-manager"],
+            edges: ["edge-popup-capture"],
+            route: "popup.js → Chrome tabCapture API → service-worker.js",
+            payload: `chrome.tabCapture.getMediaStreamId({ targetTabId })\n→ { type: "START_TAB_CAPTURE", tabId, streamId, volume: 100 }`,
+            why: "Chrome enforces an active-tab user gesture before granting a tabCapture streamId."
+          },
+          {
+            title: "Core resets webpage DOM media to 100%",
+            desc: "Before Web Audio takes over, Core sends RELEASE_CONTROL to media-volume.js so both layers never multiply together.",
+            nodes: ["core-manager", "webpage"],
+            edges: ["edge-core-webpage"],
+            route: "tab-audio-manager.js → media-volume.js",
+            payload: `{ type: "RELEASE_CONTROL" }\n// Prevents 50% DOM × 50% GainNode = 25% double-attenuation`,
+            why: "Clean handoff ensures GainNode owns 100% of the attenuation once captured."
+          },
+          {
+            title: "Audio Host Manager creates offscreen document",
+            desc: "audio-host-manager.js creates src/audio-engine/audio-host.html using a singleton lock and forwards ENGINE_CAPTURE.",
+            nodes: ["core-manager", "host-manager", "audio-engine"],
+            edges: ["edge-core-host", "edge-host-engine"],
+            route: "audio-host-manager.js → web-audio-mixer.js",
+            payload: `{ target: "audio-engine", type: "ENGINE_CAPTURE", tabId, streamId, volume: 100 }`,
+            why: "Target filtering (target: 'audio-engine') prevents broadcast loops across extension contexts."
+          },
+          {
+            title: "Web Audio Mixer routes Meet through GainNode",
+            desc: "web-audio-mixer.js opens getUserMedia(streamId), builds MediaStreamSource -> GainNode -> Destination, and marks tab captured.",
+            nodes: ["webpage", "audio-engine", "storage"],
+            edges: ["edge-webpage-engine", "edge-core-storage"],
+            route: "Meet Tab Stream → web-audio-mixer.js → Speakers",
+            payload: `source.connect(gainNode);\ngainNode.connect(ctx.destination);\n// Slider drags now call gainNode.gain.setTargetAtTime(...)`,
+            why: "Works even after switching back to YouTube because the offscreen AudioContext stays alive in the background."
+          }
+        ]
+      },
+      {
+        id: "mute-toggle",
+        label: "4. Mute & Unmute Sync",
+        steps: [
+          {
+            title: "User clicks speaker icon on any tab",
+            desc: "Popup sends TOGGLE_MUTE. Core saves prevVolume (e.g. 70%) before flipping muted = true.",
+            nodes: ["popup", "core-manager", "storage"],
+            edges: ["edge-popup-core", "edge-core-storage"],
+            route: "popup.js → tab-audio-manager.js → storage.js",
+            payload: `{ type: "TOGGLE_MUTE", tabId }\n// Next state: { volume: 70, muted: true, prevVolume: 70 }`,
+            why: "Preserving prevVolume lets unmuting return straight to 70% instead of jumping to 100%."
+          },
+          {
+            title: "Dual mute: Native Chrome tab mute + Engine/DOM 0%",
+            desc: "Core calls chrome.tabs.update(tabId, { muted: true }) AND sets GainNode / DOM volume to 0.",
+            nodes: ["core-manager", "webpage", "audio-engine"],
+            edges: ["edge-core-webpage", "edge-core-host", "edge-host-engine"],
+            route: "tab-audio-manager.js → Chrome Tabs API + Engine/Webpage",
+            payload: `chrome.tabs.update(tabId, { muted: true })\n// Also sets GainNode = 0 or element.volume = 0`,
+            why: "Using Chrome's native tab mute guarantees even uncaptured pure Web Audio tabs silence immediately."
+          }
+        ]
+      },
+      {
+        id: "cleanup",
+        label: "5. Release & Tab Close Cleanup",
+        steps: [
+          {
+            title: "Tab closes or user clicks 'Captured ×'",
+            desc: "chrome.tabs.onRemoved (or RELEASE_TAB_CAPTURE) triggers cleanup in tab-audio-manager.js.",
+            nodes: ["popup", "core-manager"],
+            edges: ["edge-popup-core"],
+            route: "Chrome Tabs / Popup → tab-audio-manager.js",
+            payload: `{ type: "RELEASE_TAB_CAPTURE", tabId }\n// or chrome.tabs.onRemoved(tabId)`,
+            why: "Cleaning up promptly removes Chrome's blue tab-capture indicator and avoids orphaned audio contexts."
+          },
+          {
+            title: "Web Audio Mixer disposes stream & AudioContext",
+            desc: "web-audio-mixer.js stops every MediaStreamTrack, disconnects nodes, closes AudioContext, and reports remaining pipelines.",
+            nodes: ["host-manager", "audio-engine", "storage"],
+            edges: ["edge-core-host", "edge-host-engine", "edge-core-storage"],
+            route: "audio-host-manager.js → web-audio-mixer.js",
+            payload: `track.stop();\nsource.disconnect();\ngainNode.disconnect();\nawait ctx.close();`,
+            why: "Stopping MediaStreamTracks immediately frees Chrome's tabCapture session."
+          },
+          {
+            title: "Offscreen host auto-closes when idle",
+            desc: "If zero captured tabs remain in session storage, audio-host-manager.js calls chrome.offscreen.closeDocument().",
+            nodes: ["host-manager", "storage"],
+            edges: ["edge-core-host"],
+            route: "audio-host-manager.js",
+            payload: `if (!hasCapturedTab) {\n  await chrome.offscreen.closeDocument();\n}`,
+            why: "Leaves zero background memory footprint when no tab capture is active."
+          }
+        ]
+      }
+    ];
+
+    let activeScenarioId = SCENARIOS[0].id;
+    let activeStepIdx = 0;
+    let selectedNodeId = "core-manager";
+    let playTimer = null;
+
+    const scenarioTabsEl = document.getElementById("scenario-tabs");
+    const stepBadgeEl = document.getElementById("step-badge");
+    const stepTitleEl = document.getElementById("step-title");
+    const stepDescEl = document.getElementById("step-desc");
+    const prevBtnEl = document.getElementById("prev-btn");
+    const nextBtnEl = document.getElementById("next-btn");
+    const playBtnEl = document.getElementById("play-btn");
+    const payloadRouteEl = document.getElementById("payload-route");
+    const payloadCodeEl = document.getElementById("payload-code");
+    const stepWhyEl = document.getElementById("step-why");
+
+    const inspectorTitleEl = document.getElementById("inspector-title");
+    const inspectorPathEl = document.getElementById("inspector-path");
+    const inspectorSummaryEl = document.getElementById("inspector-summary");
+    const inspectorBulletsEl = document.getElementById("inspector-bullets");
+
+    function getScenario() {
+      return SCENARIOS.find((s) => s.id === activeScenarioId);
+    }
+
+    function stopAutoPlay() {
+      if (playTimer) {
+        clearInterval(playTimer);
+        playTimer = null;
+      }
+      playBtnEl.textContent = "Auto Play";
+    }
+
+    function renderScenarioTabs() {
+      scenarioTabsEl.innerHTML = "";
+      SCENARIOS.forEach((sc) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = sc.id === activeScenarioId ? "btn btn-primary" : "btn";
+        btn.textContent = sc.label;
+        btn.addEventListener("click", () => {
+          stopAutoPlay();
+          activeScenarioId = sc.id;
+          activeStepIdx = 0;
+          const firstNode = getScenario().steps[0].nodes[0];
+          if (firstNode) selectedNodeId = firstNode;
+          render();
+        });
+        scenarioTabsEl.appendChild(btn);
+      });
+    }
+
+    function renderDiagram(step) {
+      document.querySelectorAll(".arch-node").forEach((group) => {
+        const id = group.dataset.node;
+        const rect = group.querySelector("rect");
+        const isInStep = step.nodes.includes(id);
+        const isSelected = id === selectedNodeId;
+
+        if (isInStep) {
+          rect.setAttribute("stroke", "var(--primary)");
+          rect.setAttribute("stroke-width", isSelected ? "3" : "2.5");
+        } else if (isSelected) {
+          rect.setAttribute("stroke", "var(--foreground)");
+          rect.setAttribute("stroke-width", "2.5");
+        } else {
+          rect.setAttribute("stroke", "var(--border)");
+          rect.setAttribute("stroke-width", "1.5");
+        }
+      });
+
+      document.querySelectorAll("#arch-svg path[id^='edge-']").forEach((path) => {
+        const isActive = step.edges.includes(path.id);
+        const isAudio = path.id === "edge-webpage-engine" && isActive;
+        if (isActive) {
+          path.setAttribute("stroke", isAudio ? "var(--success)" : "var(--primary)");
+          path.setAttribute("stroke-width", "2.5");
+          path.setAttribute("marker-end", isAudio ? "url(#arrow-audio)" : "url(#arrow-active)");
+          path.classList.add("edge-active");
+        } else {
+          path.setAttribute("stroke", "var(--border)");
+          path.setAttribute("stroke-width", "1.5");
+          path.setAttribute("marker-end", "url(#arrow-idle)");
+          path.classList.remove("edge-active");
+        }
+      });
+    }
+
+    function renderInspector() {
+      const info = NODES[selectedNodeId];
+      if (!info) return;
+      inspectorTitleEl.textContent = info.title;
+      inspectorPathEl.textContent = info.path;
+      inspectorSummaryEl.textContent = info.summary;
+      inspectorBulletsEl.innerHTML = "";
+      info.bullets.forEach((b) => {
+        const li = document.createElement("li");
+        li.textContent = b;
+        inspectorBulletsEl.appendChild(li);
+      });
+    }
+
+    function render() {
+      renderScenarioTabs();
+      const sc = getScenario();
+      const step = sc.steps[activeStepIdx];
+
+      stepBadgeEl.textContent = `Step ${activeStepIdx + 1} / ${sc.steps.length}`;
+      stepTitleEl.textContent = step.title;
+      stepDescEl.textContent = step.desc;
+      payloadRouteEl.textContent = step.route;
+      payloadCodeEl.textContent = step.payload;
+      stepWhyEl.textContent = `Why: ${step.why}`;
+
+      prevBtnEl.disabled = activeStepIdx === 0;
+      nextBtnEl.disabled = activeStepIdx === sc.steps.length - 1;
+
+      renderDiagram(step);
+      renderInspector();
+    }
+
+    prevBtnEl.addEventListener("click", () => {
+      stopAutoPlay();
+      if (activeStepIdx > 0) {
+        activeStepIdx--;
+        selectedNodeId = getScenario().steps[activeStepIdx].nodes.at(-1) || selectedNodeId;
+        render();
+      }
+    });
+
+    nextBtnEl.addEventListener("click", () => {
+      stopAutoPlay();
+      const sc = getScenario();
+      if (activeStepIdx < sc.steps.length - 1) {
+        activeStepIdx++;
+        selectedNodeId = getScenario().steps[activeStepIdx].nodes.at(-1) || selectedNodeId;
+        render();
+      }
+    });
+
+    playBtnEl.addEventListener("click", () => {
+      if (playTimer) {
+        stopAutoPlay();
+        return;
+      }
+      playBtnEl.textContent = "Pause";
+      playTimer = setInterval(() => {
+        const sc = getScenario();
+        if (activeStepIdx < sc.steps.length - 1) {
+          activeStepIdx++;
+        } else {
+          activeStepIdx = 0;
+        }
+        selectedNodeId = sc.steps[activeStepIdx].nodes.at(-1) || selectedNodeId;
+        render();
+      }, 2200);
+    });
+
+    document.querySelectorAll(".arch-node").forEach((group) => {
+      group.addEventListener("click", () => {
+        selectedNodeId = group.dataset.node;
+        renderDiagram(getScenario().steps[activeStepIdx]);
+        renderInspector();
+      });
+    });
+
+    render();
+  </script>
+</body>
+</html>

@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Tab Audio Mixer</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <div class="shell">
+    <header class="header">
+      <div class="header-left">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+          </svg>
+        </div>
+        <div class="header-text">
+          <h1 class="title">Tab Audio Mixer</h1>
+          <p id="source-count" class="subtitle">Loading sources…</p>
+        </div>
+      </div>
+      <button id="mute-all-btn" type="button" class="btn-secondary" disabled>Mute all</button>
+    </header>
+
+    <main id="mixer-list" class="mixer-list"></main>
+
+    <footer class="footer">
+      <label class="checkbox-label">
+        <input id="remember-checkbox" type="checkbox" checked />
+        <span>Remember per site</span>
+      </label>
+      <button id="reset-btn" type="button" class="btn-link" disabled>Reset 100%</button>
+    </footer>
+  </div>
+  <script type="module" src="popup.js"></script>
+</body>
+</html>
