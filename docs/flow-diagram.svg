@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 530" role="img" aria-labelledby="title desc">
+  <title id="title">Tab Audio Mixer Routing Flow</title>
+  <desc id="desc">Flowchart showing how Tab Audio Mixer discovers active audio tabs and routes volume control through either webpage media elements or Chrome tabCapture Web Audio GainNode.</desc>
+  <style>
+    .bg { fill: #f8fafc; stroke: #e2e8f0; }
+    .box { fill: #ffffff; stroke: #cbd5e1; }
+    .box-accent { fill: #eff6ff; stroke: #3b82f6; }
+    .box-green { fill: #f0fdf4; stroke: #16a34a; }
+    .box-muted { fill: #fefce8; stroke: #ca8a04; }
+    .title { fill: #0f172a; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 16px; font-weight: 700; }
+    .label { fill: #0f172a; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 13px; font-weight: 600; }
+    .sub { fill: #475569; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; }
+    .edge-label { fill: #334155; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 11.5px; font-weight: 600; }
+    .edge { stroke: #64748b; stroke-width: 1.8; fill: none; }
+    .edge-blue { stroke: #2563eb; stroke-width: 2; fill: none; }
+    .edge-green { stroke: #16a34a; stroke-width: 2; fill: none; }
+    .arrow { fill: #64748b; }
+    .arrow-blue { fill: #2563eb; }
+    .arrow-green { fill: #16a34a; }
+
+    @media (prefers-color-scheme: dark) {
+      .bg { fill: #111827; stroke: #1f2937; }
+      .box { fill: #1e293b; stroke: #334155; }
+      .box-accent { fill: #172554; stroke: #3b82f6; }
+      .box-green { fill: #052e16; stroke: #22c55e; }
+      .box-muted { fill: #422006; stroke: #eab308; }
+      .title, .label { fill: #f8fafc; }
+      .sub, .edge-label { fill: #cbd5e1; }
+      .edge { stroke: #94a3b8; }
+      .arrow { fill: #94a3b8; }
+    }
+  </style>
+
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" class="arrow" />
+    </marker>
+    <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" class="arrow-blue" />
+    </marker>
+    <marker id="arr-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" class="arrow-green" />
+    </marker>
+  </defs>
+
+  <rect x="4" y="4" width="812" height="522" rx="14" class="bg" stroke-width="1.5" />
+  <text x="410" y="34" text-anchor="middle" class="title">Tab Audio Mixer — Hybrid Audio Routing Flow</text>
+
+  <!-- Step 1: Popup -->
+  <rect x="260" y="54" width="300" height="52" rx="10" class="box-accent" stroke-width="1.8" />
+  <text x="410" y="76" text-anchor="middle" class="label">1. User Opens Popup UI</text>
+  <text x="410" y="95" text-anchor="middle" class="sub">src/popup/popup.js → GET_TABS</text>
+
+  <path d="M 410 106 L 410 134" class="edge-blue" marker-end="url(#arr-blue)" />
+
+  <!-- Step 2: Core Service Worker -->
+  <rect x="260" y="136" width="300" height="52" rx="10" class="box" stroke-width="1.8" />
+  <text x="410" y="158" text-anchor="middle" class="label">2. Core Service Worker</text>
+  <text x="410" y="177" text-anchor="middle" class="sub">tab-audio-manager.js + storage.js</text>
+
+  <path d="M 410 188 L 410 216" class="edge" marker-end="url(#arr)" />
+
+  <!-- Step 3: Decision -->
+  <rect x="235" y="218" width="350" height="44" rx="22" class="box" stroke-width="1.8" />
+  <text x="410" y="245" text-anchor="middle" class="label">WebRTC Host or Already Captured?</text>
+
+  <!-- Left Branch -->
+  <path d="M 235 240 L 165 240 L 165 296" class="edge-blue" marker-end="url(#arr-blue)" />
+  <text x="155" y="232" text-anchor="end" class="edge-label">No (YouTube, Spotify)</text>
+
+  <rect x="35" y="298" width="260" height="56" rx="10" class="box" stroke-width="1.8" />
+  <text x="165" y="321" text-anchor="middle" class="label">Probe Webpage Media</text>
+  <text x="165" y="340" text-anchor="middle" class="sub">PING_MEDIA (+ auto-inject if needed)</text>
+
+  <path d="M 165 354 L 165 384" class="edge-blue" marker-end="url(#arr-blue)" />
+  <text x="175" y="374" class="edge-label">mediaCount &gt; 0</text>
+
+  <rect x="35" y="386" width="260" height="56" rx="10" class="box-accent" stroke-width="1.8" />
+  <text x="165" y="409" text-anchor="middle" class="label">Webpage Slider (0%–100%)</text>
+  <text x="165" y="428" text-anchor="middle" class="sub">media-volume.js sets .volume</text>
+
+  <!-- Fallback edge from Probe to Capture -->
+  <path d="M 295 326 L 523 326" class="edge" stroke-dasharray="5 4" marker-end="url(#arr)" />
+  <text x="410" y="318" text-anchor="middle" class="edge-label">mediaCount = 0 (Web Audio)</text>
+
+  <!-- Right Branch -->
+  <path d="M 585 240 L 655 240 L 655 296" class="edge-green" marker-end="url(#arr-green)" />
+  <text x="665" y="232" text-anchor="start" class="edge-label">Yes (Meet, Discord)</text>
+
+  <rect x="525" y="298" width="260" height="56" rx="10" class="box" stroke-width="1.8" />
+  <text x="655" y="321" text-anchor="middle" class="label">Enable Slider (tabCapture)</text>
+  <text x="655" y="340" text-anchor="middle" class="sub">getMediaStreamId + RELEASE_CONTROL</text>
+
+  <path d="M 655 354 L 655 384" class="edge-green" marker-end="url(#arr-green)" />
+
+  <rect x="525" y="386" width="260" height="56" rx="10" class="box-green" stroke-width="1.8" />
+  <text x="655" y="409" text-anchor="middle" class="label">Web Audio Mixer (GainNode)</text>
+  <text x="655" y="428" text-anchor="middle" class="sub">audio-host.html → web-audio-mixer.js</text>
+
+  <!-- Bottom Shared Mute Sync -->
+  <path d="M 165 442 L 165 486 L 233 486" class="edge" marker-end="url(#arr)" />
+  <path d="M 655 442 L 655 486 L 587 486" class="edge" marker-end="url(#arr)" />
+
+  <rect x="235" y="462" width="350" height="46" rx="10" class="box-muted" stroke-width="1.8" />
+  <text x="410" y="482" text-anchor="middle" class="label">Mute / 0% Sync</text>
+  <text x="410" y="499" text-anchor="middle" class="sub">chrome.tabs.update(tabId, { muted })</text>
+</svg>
