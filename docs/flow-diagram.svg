@@ -62,18 +62,18 @@
 
   <!-- Step 3: Decision -->
   <rect x="235" y="218" width="350" height="44" rx="22" class="box" stroke-width="1.8" />
-  <text x="410" y="245" text-anchor="middle" class="label">WebRTC Host or Already Captured?</text>
+  <text x="410" y="245" text-anchor="middle" class="label">Captured or Learned Capture Host?</text>
 
   <!-- Left Branch -->
   <path d="M 235 240 L 165 240 L 165 296" class="edge-blue" marker-end="url(#arr-blue)" />
-  <text x="155" y="232" text-anchor="end" class="edge-label">No (YouTube, Spotify)</text>
+  <text x="155" y="232" text-anchor="end" class="edge-label">No (Probe DOM)</text>
 
   <rect x="35" y="298" width="260" height="56" rx="10" class="box" stroke-width="1.8" />
   <text x="165" y="321" text-anchor="middle" class="label">Probe Webpage Media</text>
-  <text x="165" y="340" text-anchor="middle" class="sub">PING_MEDIA (+ auto-inject if needed)</text>
+  <text x="165" y="340" text-anchor="middle" class="sub">PING_MEDIA (count + hasLiveStream)</text>
 
   <path d="M 165 354 L 165 384" class="edge-blue" marker-end="url(#arr-blue)" />
-  <text x="175" y="374" class="edge-label">mediaCount &gt; 0</text>
+  <text x="175" y="374" class="edge-label">DOM Media Only</text>
 
   <rect x="35" y="386" width="260" height="56" rx="10" class="box-accent" stroke-width="1.8" />
   <text x="165" y="409" text-anchor="middle" class="label">Webpage Slider (0%–100%)</text>
@@ -81,11 +81,11 @@
 
   <!-- Fallback edge from Probe to Capture -->
   <path d="M 295 326 L 523 326" class="edge" stroke-dasharray="5 4" marker-end="url(#arr)" />
-  <text x="410" y="318" text-anchor="middle" class="edge-label">mediaCount = 0 (Web Audio)</text>
+  <text x="410" y="318" text-anchor="middle" class="edge-label">WebRTC Stream or 0 DOM</text>
 
   <!-- Right Branch -->
   <path d="M 585 240 L 655 240 L 655 296" class="edge-green" marker-end="url(#arr-green)" />
-  <text x="665" y="232" text-anchor="start" class="edge-label">Yes (Meet, Discord)</text>
+  <text x="665" y="232" text-anchor="start" class="edge-label">Yes (Remembered)</text>
 
   <rect x="525" y="298" width="260" height="56" rx="10" class="box" stroke-width="1.8" />
   <text x="655" y="321" text-anchor="middle" class="label">Enable Slider (tabCapture)</text>

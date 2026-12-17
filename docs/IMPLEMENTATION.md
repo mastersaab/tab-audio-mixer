@@ -13,7 +13,7 @@ Provide a **Windows Volume Mixer** experience inside Chrome: click one toolbar i
 
 | Layer | Folder | Responsibility |
 | :--- | :--- | :--- |
-| **Shared** | `src/shared/` | Single source of truth for storage keys, message types, defaults, and WebRTC host rules |
+| **Shared** | `src/shared/` | Single source of truth for storage keys, message types, and default preferences |
 | **Core** | `src/core/` | MV3 service worker: tab discovery, script injection, session/site storage, and routing |
 | **Audio Engine** | `src/audio-engine/` | Hidden offscreen host running Web Audio `AudioContext` + `GainNode` for captured tabs |
 | **Webpage** | `src/webpage/` | Classic script injected into pages/iframes to control `<audio>` and `<video>` elements |
@@ -41,7 +41,7 @@ Provide a **Windows Volume Mixer** experience inside Chrome: click one toolbar i
 
 ### 3. Google Meet Appearing Controllable While Ignoring DOM `.volume`
 - **Challenge:** Google Meet renders `<audio>` elements in the DOM (causing the popup to enable the slider automatically), yet Meet's WebRTC audio pipeline ignores `1%–100%` `.volume` changes while `0%` still mutes via Chrome's native tab mute.
-- **Solution:** Added `CAPTURE_REQUIRED_HOSTS` (`meet.google.com`, `discord.com`, `teams.microsoft.com`, `zoom.us`, `app.zoom.us`) in `src/shared/constants.js` so `tab-audio-manager.js` skips the ineffective DOM slider and prompts **`Enable slider`** (`tabCapture`) right away.
+- **Solution:** `media-volume.js` inspects `el.srcObject` for live `MediaStream` tracks (`hasLiveStream`) so WebRTC apps (Google Meet, Discord, Zoom, Teams, etc.) are automatically flagged as capture-required without maintaining a hardcoded domain list, while `captureHosts` in `chrome.storage.local` remembers any stubborn site the user manually captures.
 
 ### 4. Tabs Open Before Installing/Reloading Missed the Webpage Script
 - **Challenge:** Tabs already open before loading or reloading the extension lacked `media-volume.js`, causing `PING_MEDIA` to fail and standard YouTube tabs to fall back to `Enable slider`.
