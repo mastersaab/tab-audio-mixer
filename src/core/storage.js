@@ -28,3 +28,9 @@ export async function saveSiteVolumes(siteVolumes) {
     [STORAGE_KEYS.SITE_VOLUMES]: siteVolumes,
   });
 }
+
+export async function saveCaptureHosts(captureHosts) {
+  await chrome.storage.local.set({
+    [STORAGE_KEYS.CAPTURE_HOSTS]: captureHosts,
+  });
+}

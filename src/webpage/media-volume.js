@@ -13,6 +13,12 @@
     return Array.from(document.querySelectorAll("audio, video"));
   }
 
+  function hasLiveMediaStream(elements) {
+    return elements.some((el) =>
+      Boolean(el.srcObject && typeof el.srcObject.getAudioTracks === "function")
+    );
+  }
+
   function applyToElement(el) {
     if (targetVolume === null || !(el instanceof HTMLMediaElement)) return;
     const normalized = Math.max(0, Math.min(1, targetVolume / 100));
@@ -26,17 +32,26 @@
     if (targetVolume !== null) {
       elements.forEach(applyToElement);
     }
-    return elements.length;
+    return elements;
   }
 
-  function respondWithMediaCount(count, sendResponse) {
-    if (count > 0) {
-      sendResponse({ mediaCount: count });
+  function respondWithMediaInfo(elements, sendResponse) {
+    if (elements.length > 0) {
+      sendResponse({
+        mediaCount: elements.length,
+        hasLiveStream: hasLiveMediaStream(elements),
+      });
       return false;
     }
     // Let child iframes with media win the sendResponse race before top frame falls back to 0.
     if (window === window.top) {
-      setTimeout(() => sendResponse({ mediaCount: getMediaElements().length }), 30);
+      setTimeout(() => {
+        const current = getMediaElements();
+        sendResponse({
+          mediaCount: current.length,
+          hasLiveStream: hasLiveMediaStream(current),
+        });
+      }, 30);
       return true;
     }
     return false;
@@ -82,18 +97,18 @@
 
     if (msg.type === "APPLY_VOLUME") {
       targetVolume = clampVolume(msg.volume);
-      return respondWithMediaCount(applyAll(), sendResponse);
+      return respondWithMediaInfo(applyAll(), sendResponse);
     }
 
     if (msg.type === "RELEASE_CONTROL") {
       targetVolume = 100;
-      const count = applyAll();
+      const elements = applyAll();
       targetVolume = null;
-      return respondWithMediaCount(count, sendResponse);
+      return respondWithMediaInfo(elements, sendResponse);
     }
 
     if (msg.type === "PING_MEDIA") {
-      return respondWithMediaCount(getMediaElements().length, sendResponse);
+      return respondWithMediaInfo(getMediaElements(), sendResponse);
     }
 
     return false;

@@ -412,7 +412,7 @@
             <text x="624" y="104" font-size="12" fill="var(--muted-foreground)">src/webpage/media-volume.js</text>
             <text x="624" y="130" font-size="12" fill="var(--primary)">• Sets &lt;audio&gt; / &lt;video&gt; .volume</text>
             <text x="624" y="148" font-size="12" fill="var(--muted-foreground)">• MutationObserver + all_frames</text>
-            <text x="624" y="166" font-size="12" fill="var(--muted-foreground)">• Skips CAPTURE_REQUIRED_HOSTS</text>
+            <text x="624" y="166" font-size="12" fill="var(--muted-foreground)">• Detects live MediaStream</text>
           </g>
 
           <g class="arch-node" data-node="audio-engine">
@@ -467,7 +467,7 @@
         summary: "Single source of truth imported by Popup, Core, and Audio Engine via native ES modules.",
         bullets: [
           "Defines MESSAGE_TYPE and MESSAGE_TARGET ('audio-engine') constants.",
-          "Stores CAPTURE_REQUIRED_HOSTS (meet.google.com, discord.com, zoom.us, teams).",
+          "Stores DEFAULT_LOCAL_PREFS including rememberPerSite and captureHosts.",
           "Sets GAIN_RAMP_TIME_SECONDS (0.015s) and default storage keys."
         ]
       },
@@ -477,7 +477,7 @@
         summary: "Stateless coordinator that wakes on demand, discovers audible tabs, injects missing scripts, and routes volume/mute commands.",
         bullets: [
           "Lazily injects src/webpage/media-volume.js via chrome.scripting if a tab wasn't refreshed.",
-          "Skips DOM probing on CAPTURE_REQUIRED_HOSTS so Meet shows 'Enable slider'.",
+          "Auto-detects WebRTC via hasLiveStream and remembers manual captureHosts.",
           "Syncs Chrome's native tab mute (chrome.tabs.update) on 0% or Mute button clicks."
         ]
       },
@@ -557,7 +557,7 @@
           },
           {
             title: "Popup renders sliders & Meet capture buttons",
-            desc: "YouTube/Spotify get active 0–100% sliders; Google Meet (in CAPTURE_REQUIRED_HOSTS) renders 'Enable slider' or 'Switch tab'.",
+            desc: "YouTube/Spotify get active 0–100% sliders; Google Meet (auto-detected live MediaStream) renders 'Enable slider' or 'Switch tab'.",
             nodes: ["core-manager", "popup"],
             edges: ["edge-popup-core"],
             route: "service-worker.js → popup.js",

@@ -66,7 +66,7 @@ tab-audio-mixer/
 │   └── icon-128.png
 └── src/
     ├── shared/
-    │   ├── constants.js                 # Storage keys, defaults & WebRTC host rules
+    │   ├── constants.js                 # Storage keys, defaults & gain constants
     │   └── messages.js                  # Message target & action constants
     ├── core/
     │   ├── service-worker.js            # MV3 service worker entry & message router

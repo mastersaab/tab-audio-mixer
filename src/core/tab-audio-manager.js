@@ -1,9 +1,10 @@
-import { CAPTURE_REQUIRED_HOSTS, DEFAULT_VOLUME } from "../shared/constants.js";
+import { DEFAULT_VOLUME } from "../shared/constants.js";
 import { MESSAGE_TYPE } from "../shared/messages.js";
 import { closeAudioHostIfIdle, sendToAudioEngine } from "./audio-host-manager.js";
 import {
   getLocalPrefs,
   getSessionTabStates,
+  saveCaptureHosts,
   saveSessionTabStates,
   saveSiteVolumes,
 } from "./storage.js";
@@ -120,16 +121,16 @@ export async function getAudioTabs() {
     candidates.map(async (tab) => {
       const state = resolveTabState(tab, sessionStates, prefs);
       const host = getHostname(tab.url);
-      const forceCaptureOnly = Boolean(host && CAPTURE_REQUIRED_HOSTS.has(host));
+      const isLearnedCaptureHost = Boolean(host && prefs.captureHosts.includes(host));
 
-      let hasDomMedia = false;
-      if (!forceCaptureOnly) {
-        let probe = await sendTabMessage(tab.id, { type: MESSAGE_TYPE.PING_MEDIA });
-        if (probe === null && (await injectWebpageScript(tab))) {
-          probe = await sendTabMessage(tab.id, { type: MESSAGE_TYPE.PING_MEDIA });
-        }
-        hasDomMedia = Boolean(probe && probe.mediaCount > 0);
+      let probe = await sendTabMessage(tab.id, { type: MESSAGE_TYPE.PING_MEDIA });
+      if (probe === null && (await injectWebpageScript(tab))) {
+        probe = await sendTabMessage(tab.id, { type: MESSAGE_TYPE.PING_MEDIA });
       }
+
+      const hasLiveStream = Boolean(probe?.hasLiveStream);
+      const hasDomMedia =
+        !isLearnedCaptureHost && !hasLiveStream && Boolean(probe && probe.mediaCount > 0);
 
       return {
         id: tab.id,
@@ -193,14 +194,29 @@ export async function startTabCapture(tabId, streamId, requestedVolume) {
 
   sessionStates[tabId] = nextState;
   await saveSessionTabStates(sessionStates);
+
+  const host = getHostname(tab.url);
+  if (host && !prefs.captureHosts.includes(host)) {
+    await saveCaptureHosts([...prefs.captureHosts, host]);
+  }
+
   return { ok: true, state: nextState };
 }
 
 export async function releaseTabCapture(tabId) {
-  const sessionStates = await getSessionTabStates();
+  const [tab, sessionStates, prefs] = await Promise.all([
+    chrome.tabs.get(tabId).catch(() => null),
+    getSessionTabStates(),
+    getLocalPrefs(),
+  ]);
   const existing = sessionStates[tabId];
 
   await sendToAudioEngine({ type: MESSAGE_TYPE.ENGINE_RELEASE, tabId });
+
+  const host = getHostname(tab?.url);
+  if (host && prefs.captureHosts.includes(host)) {
+    await saveCaptureHosts(prefs.captureHosts.filter((h) => h !== host));
+  }
 
   if (existing) {
     existing.captured = false;
@@ -322,6 +338,9 @@ export async function resetAllTabs(tabIds) {
       if (host && host in prefs.siteVolumes) {
         delete prefs.siteVolumes[host];
       }
+      if (host && prefs.captureHosts.includes(host)) {
+        prefs.captureHosts = prefs.captureHosts.filter((h) => h !== host);
+      }
 
       if (wasCaptured) {
         await sendToAudioEngine({ type: MESSAGE_TYPE.ENGINE_RELEASE, tabId: tab.id });
@@ -337,6 +356,7 @@ export async function resetAllTabs(tabIds) {
   await Promise.all([
     saveSessionTabStates(sessionStates),
     saveSiteVolumes(prefs.siteVolumes),
+    saveCaptureHosts(prefs.captureHosts),
     closeAudioHostIfIdle(sessionStates),
   ]);
 

@@ -17,11 +17,11 @@ This document records the key product and engineering decisions behind **Tab Aud
 
 ---
 
-## 2. Explicit `CAPTURE_REQUIRED_HOSTS` List
+## 2. Auto-Detect WebRTC Streams (`srcObject`) + Learned `captureHosts`
 
-**Decision:** Force WebRTC call domains (`meet.google.com`, `discord.com`, `teams.microsoft.com`, `zoom.us`, `app.zoom.us`) to require `tabCapture` instead of relying on DOM media detection.
+**Decision:** Automatically detect live WebRTC `MediaStream`s in `media-volume.js` (`el.srcObject` having `getAudioTracks`) and remember any site the user manually captures in `chrome.storage.local` (`captureHosts`), instead of hardcoding a domain allowlist.
 
-**Why:** Google Meet places `<audio>` tags in the DOM, which initially fooled the extension into enabling the `0%–100%` slider—yet dragging `1%–100%` had no effect on Meet's WebRTC audio output. Skipping DOM probing for known WebRTC hosts prevents a misleading non-working slider and prompts **`Enable slider`** immediately.
+**Why:** Google Meet and other WebRTC apps place `<audio>` tags in the DOM, which initially fooled the extension into enabling the `0%–100%` DOM slider—yet dragging `1%–100%` had no effect on WebRTC audio output. Detecting `srcObject instanceof MediaStream` handles Meet, Discord, Zoom, Teams, Jitsi, and future WebRTC sites automatically, while `captureHosts` remembers non-WebRTC sites (such as certain DRM/custom players) once captured and forgets them if released (`Captured ×`).
 
 ---
 
