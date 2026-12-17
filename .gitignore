@@ -1,0 +1,18 @@
+# macOS / OS files
+.DS_Store
+Thumbs.db
+
+# Editors
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Chrome extension packaging & local keys
+*.crx
+*.pem
+*.zip
+
+# Dependencies & logs (if tooling is added later)
+node_modules/
+*.log
